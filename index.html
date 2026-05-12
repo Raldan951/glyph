@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coding for the Masses</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d0d;
+      --surface: #161616;
+      --border: #252525;
+      --text: #f0f0f0;
+      --muted: #777;
+      --accent: #6c63ff;
+      --accent-light: #9d97ff;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px;
+    }
+
+    .screen { display: none; width: 100%; }
+    .screen.active { display: flex; flex-direction: column; }
+
+    /* ── LANDING ── */
+    #screen-landing {
+      max-width: 540px;
+      gap: 28px;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent-light);
+      font-weight: 600;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 2.8rem);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 1.05rem;
+      line-height: 1.65;
+    }
+
+    .meta { font-size: 0.82rem; color: #444; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 30px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+      align-self: flex-start;
+      letter-spacing: 0.01em;
+    }
+    .btn:hover { background: var(--accent-light); }
+    .btn:disabled { opacity: 0.35; cursor: default; }
+
+    /* ── QUESTION ── */
+    #screen-question {
+      max-width: 620px;
+      gap: 36px;
+    }
+
+    .progress-wrap { display: flex; flex-direction: column; gap: 8px; }
+
+    .progress-bar {
+      width: 100%;
+      height: 2px;
+      background: var(--border);
+      border-radius: 2px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 2px;
+      transition: width 0.35s ease;
+    }
+
+    .progress-label { font-size: 0.78rem; color: var(--muted); }
+
+    .question-text {
+      font-size: clamp(1.15rem, 3vw, 1.45rem);
+      font-weight: 500;
+      line-height: 1.55;
+    }
+
+    .likert { display: flex; flex-direction: column; gap: 9px; }
+
+    .likert-option {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+      user-select: none;
+    }
+    .likert-option:hover { border-color: var(--accent); background: #1a1830; }
+    .likert-option.selected { border-color: var(--accent); background: #1a1830; }
+
+    .likert-dot {
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      flex-shrink: 0;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .likert-option.selected .likert-dot {
+      border-color: var(--accent);
+      background: var(--accent);
+    }
+
+    .likert-label { font-size: 0.92rem; color: var(--text); }
+
+    .nav-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 11px 22px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: border-color 0.12s, color 0.12s;
+    }
+    .btn-ghost:hover { border-color: #444; color: var(--text); }
+
+    /* ── RESULTS ── */
+    #screen-results {
+      max-width: 660px;
+      gap: 36px;
+      align-items: center;
+    }
+
+    .results-header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .results-headline {
+      font-size: clamp(1.6rem, 4vw, 2.2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .results-sub {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .chart-wrap {
+      width: 100%;
+      max-width: 440px;
+    }
+
+    .identity-card {
+      width: 100%;
+      padding: 24px 26px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .identity-name {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--accent-light);
+    }
+
+    .identity-tagline {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .identity-desc {
+      font-size: 0.93rem;
+      line-height: 1.65;
+      color: #bbb;
+    }
+
+    .second-camp {
+      font-size: 0.82rem;
+      color: #555;
+      margin-top: 4px;
+    }
+
+    /* ── BACKGROUND ── */
+    #screen-background {
+      max-width: 540px;
+      gap: 28px;
+    }
+
+    .bg-options { display: flex; flex-direction: column; gap: 9px; }
+
+    .bg-option {
+      padding: 14px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.92rem;
+      text-align: left;
+      color: var(--text);
+      transition: border-color 0.12s, background 0.12s;
+      font-family: inherit;
+    }
+    .bg-option:hover { border-color: var(--accent); background: #1a1830; }
+    .bg-option.picked { border-color: var(--accent); background: #1a1830; color: var(--accent-light); }
+
+    /* ── DONE ── */
+    #screen-done {
+      max-width: 540px;
+      gap: 24px;
+      align-items: flex-start;
+    }
+
+    .chart-wrap {
+      width: 100%;
+      max-width: 440px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── LANDING ── -->
+<div id="screen-landing" class="screen active">
+  <div class="eyebrow">Coding for the Masses</div>
+  <h1>What kind of builder are you?</h1>
+  <p class="subtitle">18 questions. No right answers. Find out where you fit in the movement reshaping who gets to create software — and why.</p>
+  <p class="meta">About 3 minutes.</p>
+  <button class="btn" onclick="startQuiz()">Find out →</button>
+</div>
+
+<!-- ── QUESTION ── -->
+<div id="screen-question" class="screen">
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+    <div class="progress-label" id="progress-label"></div>
+  </div>
+
+  <div class="question-text" id="question-text"></div>
+
+  <div class="likert" id="likert-options"></div>
+
+  <div class="nav-row">
+    <button class="btn-ghost" id="back-btn" onclick="prevQuestion()">← Back</button>
+    <button class="btn" id="next-btn" onclick="nextQuestion()" disabled>Next →</button>
+  </div>
+</div>
+
+<!-- ── RESULTS ── -->
+<div id="screen-results" class="screen">
+  <div class="results-header">
+    <div class="eyebrow">Your Fingerprint</div>
+    <div class="results-headline" id="results-headline"></div>
+    <div class="results-sub" id="results-sub"></div>
+  </div>
+
+  <div class="chart-wrap">
+    <canvas id="radar-chart"></canvas>
+  </div>
+
+  <div class="identity-card">
+    <div class="identity-name" id="identity-name"></div>
+    <div class="identity-tagline" id="identity-tagline"></div>
+    <div class="identity-desc" id="identity-desc"></div>
+    <div class="second-camp" id="second-camp"></div>
+  </div>
+
+  <button class="btn" onclick="showBackground()">See how others compare →</button>
+</div>
+
+<!-- ── BACKGROUND ── -->
+<div id="screen-background" class="screen">
+  <div class="eyebrow">One last thing</div>
+  <h1 style="font-size:clamp(1.4rem,4vw,1.9rem)">What's your background?</h1>
+  <p class="subtitle">This unlocks comparison insights — how people like you typically score.</p>
+  <div class="bg-options">
+    <button class="bg-option" onclick="selectBackground(this)">Professional developer</button>
+    <button class="bg-option" onclick="selectBackground(this)">Some coding experience</button>
+    <button class="bg-option" onclick="selectBackground(this)">No coding background</button>
+    <button class="bg-option" onclick="selectBackground(this)">Designer or creative</button>
+    <button class="bg-option" onclick="selectBackground(this)">Business or domain expert</button>
+  </div>
+</div>
+
+<!-- ── DONE ── -->
+<div id="screen-done" class="screen">
+  <div class="eyebrow">Thanks</div>
+  <h1 style="font-size:clamp(1.4rem,4vw,1.9rem)">You're in the map.</h1>
+  <p class="subtitle">As more people take this, we'll be able to show you exactly how your fingerprint compares — by background, experience, and where the debate is actually shifting.</p>
+  <button class="btn" onclick="show('screen-results')">← Back to your results</button>
+</div>
+
+<script>
+// ── CAMPS ─────────────────────────────────────────────────────────────────────
+
+const CAMPS = [
+  {
+    id: 'opener',
+    name: 'The Opener',
+    tagline: 'I want everyone in.',
+    desc: 'You believe AI has genuinely changed who gets to build. Vision and domain knowledge matter more to you than syntax and credentials. The door was always too narrow — and now it isn\'t.'
+  },
+  {
+    id: 'craftsman',
+    name: 'The Craftsman',
+    tagline: 'Standards matter.',
+    desc: 'You believe software is a discipline, not just a tool. Understanding what you\'ve built — how to debug it, secure it, own it — isn\'t optional. Speed without comprehension creates problems that compound quietly until they don\'t.'
+  },
+  {
+    id: 'realist',
+    name: 'The Realist',
+    tagline: 'Right tool, right job.',
+    desc: 'You see the value clearly on both sides. AI tools accelerate real work — but context matters. A personal project and a production system are different problems. You\'ve seen demos that didn\'t survive contact with real users.'
+  },
+  {
+    id: 'guide',
+    name: 'The Guide',
+    tagline: 'Let me show you how.',
+    desc: 'You believe building is learning. You don\'t need to memorize code to understand software — you need to build things, pay attention, and grow your mental model over time. The goal is capability, not credentials.'
+  },
+  {
+    id: 'rebel',
+    name: 'The Rebel',
+    tagline: 'I\'m going around the wall.',
+    desc: 'You\'ve felt the door close. You know that gatekeeping in tech is real, often territorial, and rarely about quality. AI tools represent something bigger than convenience — they\'re a redistribution of creative power.'
+  },
+  {
+    id: 'veteran',
+    name: 'The Veteran',
+    tagline: 'I\'ve been there. Listen to me.',
+    desc: 'You\'ve built things. You know where the hype ends and the hard work begins. Getting something running is the easy part — you\'ve seen what happens when real users show up and the demos stop working.'
+  }
+];
+
+// Camp indices: 0=Opener 1=Craftsman 2=Realist 3=Guide 4=Rebel 5=Veteran
+
+const QUESTIONS_RAW = [
+  // Opener
+  { text: "Having a great idea matters more than knowing how to code.", primary: 0 },
+  { text: "AI tools have made it possible for almost anyone to build something real.", primary: 0 },
+  { text: "The best builders aren't always the ones who know the most — they're the ones who see the clearest.", primary: 0 },
+  // Craftsman
+  { text: "If something breaks and you don't know why, you were never really in control.", primary: 1 },
+  { text: "Software nobody fully understands is a risk, no matter how well it seems to work today.", primary: 1 },
+  { text: "I'd rather take longer and understand what I'm building than ship something I can't fully explain.", primary: 1 },
+  // Realist
+  { text: "AI tools are great for getting started — but real projects need more than a good demo.", primary: 2 },
+  { text: "Whether something is good enough depends entirely on what you're using it for.", primary: 2 },
+  { text: "The gap between 'it works' and 'it works reliably' is bigger than most people expect.", primary: 2 },
+  // Guide
+  { text: "You can learn how software works just by building things with AI and paying attention to what happens.", primary: 3 },
+  { text: "Not understanding something yet has never felt like a reason not to start.", primary: 3 },
+  { text: "Building something imperfect teaches you more than studying how to do it right.", primary: 3 },
+  // Rebel
+  { text: "I've never waited to be given permission to make something.", primary: 4 },
+  { text: "Finding my own path into something new feels more natural to me than waiting to be shown the way.", primary: 4 },
+  { text: "Being told I wasn't qualified to build something has never stopped me from trying.", primary: 4 },
+  // Veteran
+  { text: "Getting started with AI tools is the easy part. Keeping things working is where most people hit a wall.", primary: 5 },
+  { text: "The moment I thought I had it figured out was usually right before something broke.", primary: 5 },
+  { text: "I've learned more from what broke than from what worked.", primary: 5 },
+];
+
+const LIKERT = [
+  { label: "Strongly agree",    value:  2 },
+  { label: "Agree",             value:  1 },
+  { label: "Neutral",           value:  0 },
+  { label: "Disagree",          value: -1 },
+  { label: "Strongly disagree", value: -2 },
+];
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+
+let questions = [];
+let current = 0;
+let answers = [];
+let radarChart = null;
+
+// ── UTILS ─────────────────────────────────────────────────────────────────────
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ── QUIZ ──────────────────────────────────────────────────────────────────────
+
+function startQuiz() {
+  questions = shuffle(QUESTIONS_RAW);
+  answers = new Array(questions.length).fill(null);
+  current = 0;
+  renderQuestion();
+  show('screen-question');
+}
+
+function renderQuestion() {
+  const total = questions.length;
+  const pct = ((current + 1) / total) * 100;
+
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-label').textContent = `Question ${current + 1} of ${total}`;
+  document.getElementById('question-text').textContent = `"${questions[current].text}"`;
+
+  const container = document.getElementById('likert-options');
+  container.innerHTML = '';
+  LIKERT.forEach(opt => {
+    const div = document.createElement('div');
+    div.className = 'likert-option' + (answers[current] === opt.value ? ' selected' : '');
+    div.innerHTML = `<div class="likert-dot"></div><span class="likert-label">${opt.label}</span>`;
+    div.addEventListener('click', () => selectAnswer(opt.value, div));
+    container.appendChild(div);
+  });
+
+  const nextBtn = document.getElementById('next-btn');
+  nextBtn.disabled = answers[current] === null;
+  nextBtn.textContent = current === total - 1 ? 'See Results →' : 'Next →';
+
+  document.getElementById('back-btn').style.visibility = current === 0 ? 'hidden' : 'visible';
+}
+
+function selectAnswer(value, el) {
+  answers[current] = value;
+  document.querySelectorAll('.likert-option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('next-btn').disabled = false;
+}
+
+function nextQuestion() {
+  if (answers[current] === null) return;
+  if (current < questions.length - 1) {
+    current++;
+    renderQuestion();
+  } else {
+    showResults();
+  }
+}
+
+function prevQuestion() {
+  if (current > 0) { current--; renderQuestion(); }
+}
+
+// ── SCORING ───────────────────────────────────────────────────────────────────
+
+function computeScores() {
+  // Raw: each camp has 3 questions × Likert (-2 to +2) = range -6 to +6
+  const raw = new Array(6).fill(0);
+  questions.forEach((q, i) => {
+    if (answers[i] !== null) raw[q.primary] += answers[i];
+  });
+  // Normalize to 0–10
+  return raw.map(s => parseFloat(((s + 6) / 12 * 10).toFixed(2)));
+}
+
+function topTwo(scores) {
+  const indexed = scores.map((s, i) => ({ s, i })).sort((a, b) => b.s - a.s);
+  return [indexed[0].i, indexed[1].i];
+}
+
+// ── RESULTS ───────────────────────────────────────────────────────────────────
+
+function showResults() {
+  show('screen-results');
+
+  const scores = computeScores();
+  const [first, second] = topTwo(scores);
+  const primary = CAMPS[first];
+  const runner = CAMPS[second];
+
+  document.getElementById('results-headline').textContent = primary.name;
+  document.getElementById('results-sub').textContent = primary.tagline;
+  document.getElementById('identity-name').textContent = primary.name;
+  document.getElementById('identity-tagline').textContent = primary.tagline;
+  document.getElementById('identity-desc').textContent = primary.desc;
+
+  const gap = scores[first] - scores[second];
+  document.getElementById('second-camp').textContent = gap < 2
+    ? `Close second: ${runner.name} — ${runner.tagline}`
+    : '';
+
+  if (radarChart) radarChart.destroy();
+
+  const ctx = document.getElementById('radar-chart').getContext('2d');
+  radarChart = new Chart(ctx, {
+    type: 'radar',
+    data: {
+      labels: CAMPS.map(c => c.name),
+      datasets: [{
+        label: 'You',
+        data: scores,
+        backgroundColor: 'rgba(108, 99, 255, 0.18)',
+        borderColor: 'rgba(108, 99, 255, 0.85)',
+        borderWidth: 2,
+        pointBackgroundColor: 'rgba(108, 99, 255, 1)',
+        pointBorderColor: 'rgba(108, 99, 255, 1)',
+        pointRadius: 4,
+        pointHoverRadius: 6,
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        r: {
+          min: 0,
+          max: 10,
+          ticks: { display: false, stepSize: 2 },
+          grid: { color: 'rgba(255,255,255,0.06)' },
+          angleLines: { color: 'rgba(255,255,255,0.06)' },
+          pointLabels: {
+            color: '#888',
+            font: { size: 12, family: '-apple-system, BlinkMacSystemFont, sans-serif' }
+          }
+        }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.parsed.r.toFixed(1)} / 10`
+          }
+        }
+      }
+    }
+  });
+}
+
+// ── BACKGROUND ────────────────────────────────────────────────────────────────
+
+function showBackground() {
+  show('screen-background');
+}
+
+function selectBackground(btn) {
+  document.querySelectorAll('.bg-option').forEach(b => b.classList.remove('picked'));
+  btn.classList.add('picked');
+  setTimeout(() => show('screen-done'), 600);
+}
+</script>
+</body>
+</html>
